@@ -1,0 +1,7 @@
+# Ham veri ve ara dosyalar repo'ya girmez
+data/
+work/
+spark-warehouse/
+.ipynb_checkpoints/
+__pycache__/
+# data_processed/ bilerek repo'da: notebook indirme yapmadan bununla çalışır

@@ -1,0 +1,10 @@
+pyspark>=3.5
+pandas
+numpy
+scipy
+scikit-learn
+matplotlib
+networkx
+pyvis
+pyarrow
+kagglehub
