@@ -1,0 +1,27 @@
+{
+  "source": "https://www.kaggle.com/datasets/amitanshjoshi/spotify-1million-tracks",
+  "created": "2026-12-15",
+  "raw_rows": 1159764,
+  "clean_rows": 1157163,
+  "unique_tracks": 1157163,
+  "n_genres": 82,
+  "removed_rows": 2601,
+  "filters": "years 2000-2023, tempo > 0, duration > 30 s, duplicate (track_id, genre) pairs removed",
+  "rock_metal_genres": [
+    "alt-rock",
+    "black-metal",
+    "death-metal",
+    "grindcore",
+    "grunge",
+    "hard-rock",
+    "heavy-metal",
+    "industrial",
+    "metal",
+    "metalcore",
+    "psych-rock",
+    "punk-rock",
+    "rock",
+    "rock-n-roll",
+    "rockabilly"
+  ]
+}

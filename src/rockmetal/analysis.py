@@ -1,4 +1,4 @@
-"""Analizler: trendler (RQ1), kümeleme (RQ2), homojenleşme (RQ3), popülerlik modeli (RQ4)."""
+"""Analyses: trends (RQ1), clustering (RQ2), convergence (RQ3) and the popularity model (RQ4)."""
 import numpy as np
 import pandas as pd
 from pyspark.ml import Pipeline
@@ -13,17 +13,19 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
 from . import config as C
 
+ALL_SUBGENRES = "All subgenres"
 
-# ---------------------------------------------------------------- RQ1: trendler
+
+# ---------------------------------------------------------------- RQ1: trends
 def yearly_means(rm, by, feats=C.TREND):
-    """by='family' ya da 'genre': her grup ve yıl için özellik ortalamaları."""
+    """by='family' or 'genre': feature averages for every group and year."""
     return (rm.groupBy(by, "year")
               .agg(*[F.avg(c).alias(c) for c in feats], F.count("*").alias("n"))
               .orderBy("year").toPandas())
 
 
 def trend_tests(sub_year, genre2fam, feats=C.TREND, min_years=8):
-    """Her alt tür x özellik için yıllık ortalamalara doğrusal regresyon: eğim, p, R²."""
+    """Linear regression on the yearly averages of every subgenre x feature: slope, p-value, R²."""
     rows = []
     for g, d in sub_year.groupby("genre"):
         d = d.sort_values("year")
@@ -32,12 +34,12 @@ def trend_tests(sub_year, genre2fam, feats=C.TREND, min_years=8):
         for feat in feats:
             r = stats.linregress(d["year"], d[feat])
             rows.append({"genre": g, "family": genre2fam[g], "feature": feat,
-                         "egim": r.slope, "p": r.pvalue, "r2": r.rvalue ** 2})
+                         "slope": r.slope, "p": r.pvalue, "r2": r.rvalue ** 2})
     return pd.DataFrame(rows)
 
 
 def subgenre_order(genre2fam, z=None):
-    """Aile sırasına, aile içinde energy'ye göre sıralı alt tür listesi."""
+    """Subgenres ordered by family, and by energy within each family."""
     fams = list(C.FAM_COLORS)
     key = (lambda g: (fams.index(genre2fam[g]), -z.loc[g, "energy"])) if z is not None else \
           (lambda g: (fams.index(genre2fam[g]), g))
@@ -45,16 +47,16 @@ def subgenre_order(genre2fam, z=None):
 
 
 def subgenre_profile_z(rm, genre2fam):
-    """Alt türlerin ortalama özelliklerinin z-skoru (tüm rock/metal ortalamasına göre)."""
+    """Z-scores of each subgenre's average features, relative to the overall rock/metal average."""
     prof = (rm.groupBy("genre").agg(*[F.avg(c).alias(c) for c in C.CLUST_FEATS])
               .toPandas().set_index("genre"))
     z = (prof - prof.mean()) / prof.std()
     return z.loc[subgenre_order(genre2fam, z)]
 
 
-# ---------------------------------------------------------------- RQ2: kümeleme
+# ---------------------------------------------------------------- RQ2: clustering
 def vectorize(rm):
-    """Özellikleri tek vektörde toplayıp standartlaştırır (ortalama 0, std 1)."""
+    """Assemble the features into one vector and standardise it (mean 0, standard deviation 1)."""
     model = Pipeline(stages=[VectorAssembler(inputCols=C.CLUST_FEATS, outputCol="raw_vec"),
                              StandardScaler(inputCol="raw_vec", outputCol="features",
                                             withMean=True, withStd=True)]).fit(rm)
@@ -62,6 +64,7 @@ def vectorize(rm):
 
 
 def silhouette_scan(rm_vec, ks=range(2, 11)):
+    """Silhouette score of K-Means for every k in ks."""
     ev = ClusteringEvaluator(featuresCol="features", metricName="silhouette")
     rows = [(k, ev.evaluate(KMeans(k=k, seed=42, featuresCol="features").fit(rm_vec).transform(rm_vec)))
             for k in ks]
@@ -69,19 +72,19 @@ def silhouette_scan(rm_vec, ks=range(2, 11)):
 
 
 def kmeans_vs_labels(rm_vec, k):
-    """K-Means kümelerini gerçek tür etiketleriyle karşılaştırır (NMI, ARI: 0 alakasız, 1 birebir)."""
+    """Compare K-Means clusters with the genre labels (NMI, ARI: 0 = unrelated, 1 = identical)."""
     assigned = (KMeans(k=k, seed=42, featuresCol="features").fit(rm_vec).transform(rm_vec)
                 .select("genre", "family", "prediction").toPandas())
     scores = {"k": k,
-              "NMI_tur": normalized_mutual_info_score(assigned.genre, assigned.prediction),
-              "ARI_tur": adjusted_rand_score(assigned.genre, assigned.prediction),
-              "NMI_aile": normalized_mutual_info_score(assigned.family, assigned.prediction)}
+              "NMI_subgenre": normalized_mutual_info_score(assigned.genre, assigned.prediction),
+              "ARI_subgenre": adjusted_rand_score(assigned.genre, assigned.prediction),
+              "NMI_family": normalized_mutual_info_score(assigned.family, assigned.prediction)}
     crosstab = pd.crosstab(assigned.genre, assigned.prediction, normalize="index")
     return scores, crosstab
 
 
 def pca_points(rm_vec, n=15000):
-    """2 bileşenli PCA; çizim için örneklem, açıklanan varyans ve yükler."""
+    """Two-component PCA: a sample for plotting, the explained variance and the loadings."""
     pca = PCA(k=2, inputCol="features", outputCol="pc").fit(rm_vec)
     frac = min(1.0, n / rm_vec.count())
     pts = (pca.transform(rm_vec.sample(False, frac, seed=1))
@@ -91,7 +94,7 @@ def pca_points(rm_vec, n=15000):
     return pts.drop(columns="pc"), pca.explainedVariance.toArray(), loadings
 
 
-# ---------------------------------------------------------------- RQ3: homojenleşme
+# ---------------------------------------------------------------- RQ3: convergence
 def _mean_pairwise(X):
     if len(X) < 2:
         return np.nan
@@ -100,24 +103,25 @@ def _mean_pairwise(X):
 
 
 def convergence(rm_vec):
-    """Her yıl alt türlerin ortalama ses vektörleri arasındaki ortalama mesafe (düşüş = homojenleşme)."""
+    """For every year, the mean distance between the subgenres' average sound vectors
+    (a falling distance would mean the subgenres are converging)."""
     yv = (rm_vec.select("genre", "family", "year", vector_to_array("features").alias("v"))
           .select("genre", "family", "year", *[F.col("v")[i].alias(c) for i, c in enumerate(C.CLUST_FEATS)])
           .groupBy("genre", "family", "year").agg(*[F.avg(c).alias(c) for c in C.CLUST_FEATS]).toPandas())
     rows = []
     for y, d in yv.groupby("year"):
-        row = {"year": y, "Tüm alt türler": _mean_pairwise(d[C.CLUST_FEATS].values)}
+        row = {"year": y, ALL_SUBGENRES: _mean_pairwise(d[C.CLUST_FEATS].values)}
         for fam in C.FAM_COLORS:
             row[fam] = _mean_pairwise(d.loc[d.family == fam, C.CLUST_FEATS].values)
         rows.append(row)
     conv = pd.DataFrame(rows).sort_values("year")
-    r = stats.linregress(conv.year, conv["Tüm alt türler"])
-    return conv, {"egim": r.slope, "p": r.pvalue}
+    r = stats.linregress(conv.year, conv[ALL_SUBGENRES])
+    return conv, {"slope": r.slope, "p": r.pvalue}
 
 
-# ---------------------------------------------------------------- RQ4: popülerlik
+# ---------------------------------------------------------------- RQ4: popularity
 def popularity_model(rm, num_trees=60, max_depth=10):
-    """Random Forest ile popülerlik tahmini; RMSE, R² ve özellik önemleri."""
+    """Predict popularity with a Random Forest; returns RMSE, R² and feature importances."""
     feats = C.CLUST_FEATS + ["year"]
     data = (VectorAssembler(inputCols=feats, outputCol="x").transform(rm)
             .select("x", F.col("popularity").cast("double").alias("y")))

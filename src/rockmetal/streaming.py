@@ -1,9 +1,9 @@
-"""Spark Structured Streaming demosu.
+"""Spark Structured Streaming demo.
 
-Rock/metal şarkıları çıkış yılına göre ayrı dosyalara bölünür ve bir klasöre "yıl yıl geliyormuş gibi"
-bırakılır. Spark bu klasörü akış (stream) olarak okur, her mikro-batch'te bir yıllık dosya işler ve aile
-bazında kümülatif istatistikleri günceller. Gerçek hayatta bu dosyalar Kafka gibi bir kaynaktan canlı gelir;
-kod mantığı aynıdır.
+The rock/metal tracks are split into one file per release year and dropped into a folder as if they
+arrived year by year. Spark reads the folder as a stream, processes one year's file per micro-batch and
+updates cumulative statistics per family. In a real system the files would arrive live from a source
+such as Kafka; the code logic would stay the same.
 """
 import os
 import shutil
@@ -16,13 +16,14 @@ from . import config as C
 
 
 def run_streaming_demo(spark, rm, feats=("energy", "loudness", "valence")):
+    """Run the demo. Returns (cumulative snapshot per batch, progress per batch)."""
     src = C.WORK_DIR / "stream_in"
     ckpt = C.WORK_DIR / "stream_checkpoint"
     for p in (src, ckpt):
         shutil.rmtree(p, ignore_errors=True)
     src.mkdir(parents=True)
 
-    # 1) Kaynak: her yıl ayrı bir dosya; değiştirilme zamanları yıl sırasına göre (Spark eskiden yeniye okur)
+    # 1) Source: one file per year; modification times follow the years (Spark reads oldest first)
     pdf = rm.select("family", "year", *feats).toPandas()
     t0 = time.time() - 10_000
     for i, (y, d) in enumerate(sorted(pdf.groupby("year"))):
@@ -31,9 +32,9 @@ def run_streaming_demo(spark, rm, feats=("energy", "loudness", "valence")):
         os.utime(path, (t0 + i * 10, t0 + i * 10))
     schema = spark.read.parquet(str(src)).schema
 
-    # 2) Akış: her tetiklemede 1 dosya (= 1 yıl)
+    # 2) Stream: one file (= one year) per trigger
     stream = spark.readStream.schema(schema).option("maxFilesPerTrigger", 1).parquet(str(src))
-    agg = stream.groupBy("family").agg(F.count("*").alias("n"), F.max("year").alias("son_yil"),
+    agg = stream.groupBy("family").agg(F.count("*").alias("n"), F.max("year").alias("last_year"),
                                        *[F.sum(c).alias(f"sum_{c}") for c in feats])
 
     snapshots = []
@@ -47,13 +48,13 @@ def run_streaming_demo(spark, rm, feats=("energy", "loudness", "valence")):
     q.awaitTermination()
 
     snap = pd.DataFrame(snapshots)
-    # Her batch'in "son yılı": o ana kadar gelen en yeni yıl (tüm aileler üzerinden)
-    snap["son_yil"] = snap.groupby("batch")["son_yil"].transform("max")
+    # Each batch's "last year": the newest year received so far (over all families)
+    snap["last_year"] = snap.groupby("batch")["last_year"].transform("max")
     for c in feats:
-        snap[f"kumulatif_{c}"] = snap[f"sum_{c}"] / snap["n"]
+        snap[f"cumulative_{c}"] = snap[f"sum_{c}"] / snap["n"]
     snap = snap.drop(columns=[f"sum_{c}" for c in feats]).sort_values(["batch", "family"])
 
-    progress = pd.DataFrame([{"batch": p["batchId"], "girdi_satir": p["numInputRows"],
-                              "sure_ms": p["durationMs"].get("triggerExecution")}
+    progress = pd.DataFrame([{"batch": p["batchId"], "input_rows": p["numInputRows"],
+                              "duration_ms": p["durationMs"].get("triggerExecution")}
                              for p in q.recentProgress if p["numInputRows"] > 0])
     return snap.reset_index(drop=True), progress

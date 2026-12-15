@@ -1,10 +1,10 @@
-"""Sonuçları diske kaydetme: tablolar CSV olarak, önemli rakamlar tek bir JSON özetinde.
+"""Saving results to disk: tables as CSV, key numbers in a single JSON summary.
 
 outputs/
-    grafikler/     PNG grafikler (plots.py yazar)
-    tablolar/      sonuç tabloları (CSV, Excel'de Türkçe karakterlerle açılır)
-    interaktif/    dashboard ve ağ HTML'leri
-    sonuclar.json  bölüm bölüm önemli rakamlar
+    figures/       PNG charts (written by plots.py)
+    tables/        result tables (CSV)
+    interactive/   dashboard and network HTML pages
+    results.json   key numbers, section by section
 """
 import datetime
 import json
@@ -17,7 +17,7 @@ _summary = {}
 
 
 def _clean(v):
-    """numpy sayılarını ve benzerlerini JSON'a yazılabilir hâle getirir."""
+    """Convert numpy numbers and similar values into JSON-serialisable ones."""
     if isinstance(v, dict):
         return {str(k): _clean(x) for k, x in v.items()}
     if isinstance(v, (list, tuple, np.ndarray)):
@@ -30,16 +30,16 @@ def _clean(v):
 
 
 def save_table(df, name, index=False):
-    """Tabloyu outputs/tablolar/<name>.csv olarak kaydeder ve aynı tabloyu geri döndürür."""
+    """Save a table as outputs/tables/<name>.csv and return the same table."""
     C.TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    df.to_csv(C.TABLE_DIR / f"{name}.csv", index=index, encoding="utf-8-sig")
+    df.to_csv(C.TABLE_DIR / f"{name}.csv", index=index, encoding="utf-8")
     return df
 
 
 def record(section, **values):
-    """Bir bölümün önemli rakamlarını outputs/sonuclar.json içine ekler (her çağrıda dosya güncellenir)."""
+    """Add a section's key numbers to outputs/results.json (the file is rewritten on every call)."""
     _summary.setdefault(section, {}).update(_clean(values))
     C.OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out = {"guncellendi": datetime.datetime.now().isoformat(timespec="seconds"), **_summary}
+    out = {"updated": datetime.datetime.now().isoformat(timespec="seconds"), **_summary}
     with open(C.SUMMARY, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

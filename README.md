@@ -1,52 +1,51 @@
-# Rock ve Metal Müziğin Akustik Evrimi (2000-2023)
+# The Acoustic Evolution of Rock and Metal (2000–2023)
 
-Büyük Veriye Giriş dersi projesi. Spotify'ın yaklaşık 1 milyon şarkılık veri seti üzerinde PySpark ile rock ve metal alt türlerinin ses özelliklerinin zaman içindeki değişimi, kümelenmesi, türler arası ağlar ve popülerlik incelenir.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/selartx/intro-big-data/blob/main/rock_metal_evolution.ipynb)
 
-## Araştırma soruları
-| | Soru | Yöntem |
+Course project for Introduction to Big Data. Using PySpark on a Spotify dataset of about 1.16 million tracks, we study how the audio features of rock and metal subgenres changed over time, whether the subgenres can be separated by sound alone, how genres are connected, and what explains popularity.
+
+## Research questions
+| | Question | Method |
 |---|---|---|
-| RQ1 | Ses özellikleri 2000-2023 arasında nasıl değişti? | Yıllık ortalamalar, doğrusal trend testi |
-| RQ2 | Alt türler sadece sesten ayrışıyor mu? | Spark MLlib K-Means, silhouette, NMI/ARI, PCA |
-| RQ3 | Türler nasıl bir ağ oluşturuyor, alt türler yaklaşıyor mu? | Ses benzerliği ağı, sanatçı paylaşım ağı, modularity, Spearman, homojenleşme trendi |
-| RQ4 | Popülerliği ne açıklıyor? | Spark MLlib Random Forest |
+| RQ1 | How did the audio features change from 2000 to 2023? | Yearly averages, linear trend tests |
+| RQ2 | Do the subgenres separate by sound alone? | Spark MLlib K-Means, silhouette, NMI/ARI, PCA |
+| RQ3 | What network do the genres form, and are the subgenres converging? | Sound-similarity network, artist-sharing network, modularity, Spearman correlation, convergence trend |
+| RQ4 | What explains popularity? | Spark MLlib Random Forest |
 
-Ek olarak: **Spark Structured Streaming** demosu (veri yıl yıl akıyormuş gibi işlenir) ve **etkileşimli dashboard** (`outputs/interaktif/dashboard.html`).
+Also included: a **Spark Structured Streaming** demo (the data is processed as if it arrived year by year) and an **interactive dashboard** (`outputs/interactive/dashboard.html`).
 
-## Çalıştırma
-`rock_metal_evolution.ipynb` dosyasını açıp *Run All*.
+## How to run
+**Nothing needs to be installed.** Click the *Open in Colab* button above, then *Runtime > Run all*. Java, PySpark, the project code and the data are installed and fetched automatically; the first run takes about 5–10 minutes. The last cell downloads all results as a zip file.
 
-- **Veri indirmeye gerek yok.** Analiz `data_processed/` klasöründeki küçük dosyalarla çalışır.
-- **Colab:** Notebook'u tek başına açsanız bile ilk hücre repo'yu GitHub'dan kendisi çeker (repo herkese açık olmalı) ve Java ile PySpark'ı kurar.
-- **Kaggle:** Aynı şekilde çalışır, sağ panelde *Internet: On* olmalı.
-- **Yerel:** Java 17+ ve `pip install -r requirements.txt`. Windows'ta Spark'ın Parquet yazması için `winutils` gerekebilir, Colab daha zahmetsiz.
+To run it on your own computer you need Java 17+ (`pip install -r requirements.txt`). On Windows, Spark may also need `winutils`, so Colab is recommended.
 
-## Klasör yapısı
+## Folder structure
 ```
-rock_metal_evolution.ipynb   adımları sırayla çalıştırıp sonuçları gösteren notebook
+rock_metal_evolution.ipynb   notebook that runs the steps in order and shows the results
 src/rockmetal/
-    config.py      sabitler: yollar, sütunlar, tür aileleri, renkler
-    env.py         Java/PySpark kurulumu, Spark oturumu
-    data.py        ham veriyi işleme (Spark), işlenmiş dosyaları üretme ve yükleme
-    analysis.py    trendler, kümeleme, homojenleşme, popülerlik modeli
-    networks.py    ses benzerliği ağı, sanatçı paylaşım ağı
-    streaming.py   Spark Structured Streaming demosu
-    plots.py       rapor grafikleri (PNG)
-    dashboard.py   etkileşimli HTML dashboard
-    results.py     tabloları (CSV) ve özet rakamları (JSON) kaydetme
-data_processed/  işlenmiş veri (repo'da)
-outputs/         sonuçlar: grafikler/ (PNG), tablolar/ (CSV), interaktif/ (HTML), sonuclar.json
-data/, work/     ham veri ve Spark ara dosyaları (repo'ya girmez)
+    config.py      constants: paths, columns, genre families, colours
+    env.py         Java/PySpark setup and the Spark session
+    data.py        raw-data processing (Spark), building and loading the processed files
+    analysis.py    trends, clustering, convergence, popularity model
+    networks.py    sound-similarity network, artist-sharing network
+    streaming.py   Spark Structured Streaming demo
+    plots.py       report charts (PNG)
+    dashboard.py   interactive HTML dashboard
+    results.py     saving tables (CSV) and key numbers (JSON)
+data_processed/  processed data (committed)
+outputs/         results: figures/ (PNG), tables/ (CSV), interactive/ (HTML), results.json
+data/, work/     raw data and Spark intermediate files (not committed)
 ```
 
-## Veri
-Kaynak: [Spotify 1 Million Tracks (Kaggle)](https://www.kaggle.com/datasets/amitanshjoshi/spotify-1million-tracks)
+## Data
+Source: [Spotify 1 Million Tracks (Kaggle)](https://www.kaggle.com/datasets/amitanshjoshi/spotify-1million-tracks)
 
-| Dosya | İçerik |
+| File | Content |
 |---|---|
-| `rock_metal_tracks.parquet` | Rock/metal şarkıları ve ses özellikleri |
-| `genre_year_counts.parquet` | Tüm türler: tür x yıl şarkı sayıları |
-| `genre_profiles.parquet` | Tüm türler: ortalama (standartlaştırılmış) ses profili |
-| `artist_genres.parquet` | Tüm türler: sanatçı x tür şarkı sayısı |
-| `metadata.json` | Kaynak, üretim tarihi, uygulanan filtreler |
+| `rock_metal_tracks.parquet` | Rock/metal tracks and their audio features |
+| `genre_year_counts.parquet` | All genres: track counts per genre and year |
+| `genre_profiles.parquet` | All genres: average (standardised) sound profile |
+| `artist_genres.parquet` | All genres: track counts per artist and genre |
+| `metadata.json` | Source, creation date, applied filters |
 
-Bu dosyalar ham verinin PySpark ile bir kez işlenmesiyle üretildi. Ham 1 milyon satırdan baştan üretmek için notebook'un 1. bölümünde `FORCE_RAW = True` yapın (ya da CSV'yi `data/` klasörüne koyun). Notebook ham veriyi Kaggle'dan kendisi indirir (hesap gerekmez), işler ve `data_processed/` dosyalarını yeniden yazar.
+These files were produced by processing the raw data once with PySpark. To rebuild them from the 1.16 million raw rows, set `FORCE_RAW = True` in section 1 of the notebook (or place the CSV in `data/`). The notebook downloads the raw data from Kaggle by itself (no account needed), processes it and rewrites the `data_processed/` files.

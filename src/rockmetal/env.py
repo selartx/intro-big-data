@@ -1,4 +1,4 @@
-"""Ortam kurulumu: Java, PySpark ve yardımcı paketler; Spark oturumu."""
+"""Environment setup: Java, PySpark and helper packages; the Spark session."""
 import os
 import re
 import shutil
@@ -7,7 +7,7 @@ import sys
 
 
 def java_major():
-    """Kurulu Java'nın ana sürümünü döndürür (yoksa None)."""
+    """Return the major version of the installed Java (None if Java is missing)."""
     try:
         out = subprocess.run(["java", "-version"], capture_output=True, text=True).stderr
         m = re.search(r'version "(\d+)(?:\.(\d+))?', out)
@@ -22,31 +22,31 @@ def _pip(*pkgs):
 
 
 def ensure_dependencies():
-    """Eksik paketleri kurar. Colab/Kaggle'da Java yoksa OpenJDK 17 kurar."""
+    """Install missing packages. On Colab/Kaggle, install OpenJDK 17 if Java is missing."""
     jv = java_major()
     if jv is None:
         if sys.platform.startswith("linux") and shutil.which("apt-get"):
-            # Colab / Kaggle: Java'yı otomatik kur
-            print("Java bulunamadı, OpenJDK 17 kuruluyor (1-2 dakika)...")
+            # Colab / Kaggle: install Java automatically
+            print("Java not found, installing OpenJDK 17 (1-2 minutes)...")
             subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
                            shell=True)
             os.environ["JAVA_HOME"] = "/usr/lib/jvm/java-17-openjdk-amd64"
             jv = java_major()
         if jv is None:
             raise RuntimeError(
-                "Java bulunamadı. Spark'ın çalışması için Java 17 veya üstü gerekiyor.\n"
-                "  Windows: PowerShell'de 'winget install Microsoft.OpenJDK.17' çalıştırın, sonra Jupyter/VS Code'u "
-                "tamamen kapatıp yeniden açın.\n"
+                "Java not found. Spark needs Java 17 or newer.\n"
+                "  Windows: run 'winget install Microsoft.OpenJDK.17' in PowerShell, then fully restart "
+                "Jupyter/VS Code.\n"
                 "  macOS:   'brew install openjdk@17'\n"
-                "  En kolayı: notebook'u Google Colab'da açın, orada her şey otomatik kurulur.")
+                "  Easiest: open the notebook in Google Colab, where everything is installed automatically.")
     try:
         import pyspark  # noqa: F401
     except ImportError:
-        print("PySpark kuruluyor (yaklaşık 300 MB, internet hızına göre birkaç dakika sürebilir)...")
-        _pip("pyspark" if jv >= 17 else "pyspark==3.5.5")   # PySpark 4 için Java 17 şart
+        print("Installing PySpark (about 300 MB, this can take a few minutes)...")
+        _pip("pyspark" if jv >= 17 else "pyspark==3.5.5")   # PySpark 4 requires Java 17
     if sys.platform.startswith("win") and not os.environ.get("HADOOP_HOME"):
-        print("UYARI: Windows'ta Spark'ın dosya yazabilmesi için winutils.exe ve HADOOP_HOME gerekir. "
-              "Bunlar yoksa Parquet yazma ve streaming adımları hata verebilir. Sorun yaşarsanız Colab'ı kullanın.")
+        print("WARNING: on Windows, Spark needs winutils.exe and HADOOP_HOME to write files. "
+              "Without them the Parquet and streaming steps may fail. If so, please use Colab.")
     for mod, pkg in [("pyvis", "pyvis"), ("pyarrow", "pyarrow"), ("plotly", "plotly"),
                      ("networkx", "networkx"), ("sklearn", "scikit-learn"), ("scipy", "scipy")]:
         try:
@@ -58,7 +58,7 @@ def ensure_dependencies():
 
 
 def driver_mem_gb():
-    """Makinenin RAM'inin %60'ı, en az 1 en fazla 8 GB."""
+    """60% of the machine's RAM, at least 1 GB and at most 8 GB."""
     try:
         total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
     except (ValueError, AttributeError, OSError):
@@ -67,6 +67,7 @@ def driver_mem_gb():
 
 
 def get_spark(app="RockMetalEvolution"):
+    """Start (or reuse) a local Spark session using all CPU cores."""
     from pyspark.sql import SparkSession
     spark = (SparkSession.builder
              .appName(app)
@@ -76,5 +77,5 @@ def get_spark(app="RockMetalEvolution"):
              .config("spark.ui.showConsoleProgress", "false")
              .getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
-    print("Spark", spark.version, "| driver belleği:", spark.conf.get("spark.driver.memory"))
+    print("Spark", spark.version, "| driver memory:", spark.conf.get("spark.driver.memory"))
     return spark

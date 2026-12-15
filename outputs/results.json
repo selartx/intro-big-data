@@ -1,0 +1,135 @@
+{
+  "updated": "2026-12-15T13:53:58",
+  "csv_vs_parquet": {
+    "CSV_query_s": 2.15,
+    "CSV_size_MB": 175.8,
+    "Parquet_query_s": 0.68,
+    "Parquet_size_MB": 103.6
+  },
+  "data": {
+    "created": "2026-12-15",
+    "raw_rows": 1159764,
+    "clean_rows": 1157163,
+    "unique_tracks": 1157163,
+    "n_genres": 82,
+    "removed_rows": 2601,
+    "rock_metal_rows": 163418,
+    "n_subgenres": 12
+  },
+  "rq1_trends": {
+    "significant_pairs": 29,
+    "total_pairs": 72,
+    "strongest_increases": [
+      {
+        "genre": "metalcore",
+        "feature": "tempo",
+        "slope": 0.535105,
+        "p": 0.002642
+      },
+      {
+        "genre": "death-metal",
+        "feature": "tempo",
+        "slope": 0.355345,
+        "p": 5e-06
+      },
+      {
+        "genre": "heavy-metal",
+        "feature": "tempo",
+        "slope": 0.169613,
+        "p": 0.000464
+      },
+      {
+        "genre": "black-metal",
+        "feature": "tempo",
+        "slope": 0.138828,
+        "p": 0.007275
+      },
+      {
+        "genre": "rock",
+        "feature": "loudness",
+        "slope": 0.088877,
+        "p": 0.000358
+      }
+    ],
+    "strongest_decreases": [
+      {
+        "genre": "rock-n-roll",
+        "feature": "tempo",
+        "slope": -0.141511,
+        "p": 0.027157
+      },
+      {
+        "genre": "alt-rock",
+        "feature": "tempo",
+        "slope": -0.132899,
+        "p": 0.020438
+      },
+      {
+        "genre": "black-metal",
+        "feature": "loudness",
+        "slope": -0.051986,
+        "p": 0.0
+      },
+      {
+        "genre": "rock-n-roll",
+        "feature": "loudness",
+        "slope": -0.042711,
+        "p": 0.010697
+      },
+      {
+        "genre": "rock",
+        "feature": "duration_min",
+        "slope": -0.026722,
+        "p": 0.001717
+      }
+    ]
+  },
+  "rq2_clustering": {
+    "best_k": 2,
+    "best_silhouette": 0.416158,
+    "k": 12,
+    "NMI_subgenre": 0.175078,
+    "ARI_subgenre": 0.08999,
+    "NMI_family": 0.117148,
+    "pca_explained_variance": [
+      0.281989,
+      0.175454
+    ]
+  },
+  "rq3_sound_network": {
+    "nodes": 82,
+    "edges": 225,
+    "communities": 5,
+    "modularity": 0.72471
+  },
+  "rq3_artist_network": {
+    "nodes": 79,
+    "edges": 207,
+    "communities": 8,
+    "modularity": 0.625813
+  },
+  "rq3_comparison": {
+    "spearman_rho": 0.311832,
+    "p": 0.0,
+    "n_pairs": 3321,
+    "multi_genre_artist_share": 0.296209
+  },
+  "rq3_convergence": {
+    "slope": -0.000718,
+    "p": 0.83454
+  },
+  "rq4_popularity": {
+    "RMSE": 13.164553,
+    "RMSE_baseline": 15.220763,
+    "R2": 0.251907,
+    "top_3_features": [
+      "duration_min",
+      "instrumentalness",
+      "danceability"
+    ]
+  },
+  "streaming": {
+    "micro_batches": 24,
+    "rows_processed": 163418
+  }
+}

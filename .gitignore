@@ -1,7 +1,8 @@
-# Ham veri ve ara dosyalar repo'ya girmez
+# Raw data and intermediate files are not committed
 data/
 work/
 spark-warehouse/
 .ipynb_checkpoints/
 __pycache__/
-# data_processed/ bilerek repo'da: notebook indirme yapmadan bununla çalışır
+results.zip
+# data_processed/ is committed on purpose: the notebook runs from it without downloading anything

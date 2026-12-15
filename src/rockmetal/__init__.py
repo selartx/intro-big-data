@@ -1,12 +1,13 @@
-"""Rock ve metal müziğin akustik evrimi: PySpark tabanlı analiz paketi.
+"""The acoustic evolution of rock and metal: a PySpark-based analysis package.
 
-Modüller:
-    config     sabitler (yollar, sütunlar, tür aileleri, renkler)
-    env        Java/PySpark kurulumu, Spark oturumu
-    data       ham veriyi işleme, işlenmiş dosyaları üretme ve yükleme
-    analysis   trendler, kümeleme, homojenleşme, popülerlik modeli
-    networks   ses benzerliği ağı, sanatçı paylaşım ağı
-    streaming  Spark Structured Streaming demosu
-    plots      rapor grafikleri (PNG)
-    dashboard  etkileşimli HTML dashboard
+Modules:
+    config     constants (paths, columns, genre families, colours)
+    env        Java/PySpark setup and the Spark session
+    data       processing the raw data, building and loading the processed files
+    analysis   trends, clustering, convergence, popularity model
+    networks   sound-similarity network and artist-sharing network
+    streaming  Spark Structured Streaming demo
+    plots      report charts (PNG)
+    dashboard  interactive HTML dashboard
+    results    saving tables (CSV) and key numbers (JSON)
 """

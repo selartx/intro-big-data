@@ -1,0 +1,13 @@
+,closest genres outside rock/metal
+death-metal,"goth (0.85), hardstyle (0.79), hardcore (0.77)"
+grindcore,"hardcore (0.69), goth (0.68), garage (0.67)"
+metalcore,"hardcore (0.92), emo (0.90), goth (0.89)"
+heavy-metal,"goth (0.95), emo (0.88), punk-rock (0.84)"
+metal,"emo (0.93), goth (0.91), hardcore (0.90)"
+black-metal,"goth (0.78), trance (0.63), drum-and-bass (0.57)"
+industrial,"hardstyle (0.87), trance (0.86), goth (0.86)"
+hard-rock,"punk-rock (0.90), goth (0.90), emo (0.88)"
+alt-rock,"emo (0.94), punk-rock (0.93), punk (0.91)"
+rock,"country (0.93), pop (0.92), swedish (0.88)"
+psych-rock,"indian (0.44), sleep (0.40), blues (0.39)"
+rock-n-roll,"samba (0.85), sad (0.71), sertanejo (0.70)"

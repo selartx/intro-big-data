@@ -1,10 +1,10 @@
-# Sonuçlar
+# Results
 
-Notebook çalıştığında bütün sonuçlar buraya kaydedilir.
+All results are saved here when the notebook runs.
 
-| Klasör / dosya | İçerik |
+| Folder / file | Content |
 |---|---|
-| `grafikler/` | Rapora girecek PNG grafikler (01 ... 11) |
-| `tablolar/` | Sonuç tabloları, CSV (Excel'de Türkçe karakterlerle açılır) |
-| `interaktif/` | `dashboard.html` ve iki etkileşimli ağ (`ses_agi.html`, `sanatci_agi.html`); tarayıcıda açılır, internet gerekmez |
-| `sonuclar.json` | Bölüm bölüm önemli rakamlar (NMI, R², eğimler, modularity...) |
+| `figures/` | PNG charts for the report (01 ... 11) |
+| `tables/` | Result tables as CSV |
+| `interactive/` | `dashboard.html` and two interactive networks (`sound_network.html`, `artist_network.html`); open them in a browser, no internet needed |
+| `results.json` | Key numbers by section (NMI, R², slopes, modularity...) |
